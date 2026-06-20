@@ -1,6 +1,10 @@
 import { BrowserRouter as Router, Routes, Route, NavLink } from "react-router-dom";
 import { useMemo, useState } from "react";
 import "./App.css";
+import Login from "./login.jsx";
+import { useLocation, useNavigate } from "react-router-dom";
+import Course from "./course.jsx";
+
 
 // -------------------- DATA --------------------
 const DATA = {
@@ -11,48 +15,63 @@ const DATA = {
   ],
   backend: [
     { id: 4, title: "Node.js", author: "Mike", file: "/books/node.pdf" },
-    { id: 5, title: "Express.js", author: "Sara", file: "/books/express.pdf" }
+    { id: 5, title: "Express.js", author: "Sara", file: "/books/express.pdf" },
+    { id: 6, title: "Python", author: "Bob", file: "/books/python.pdf" },
+    { id: 7, title: "Java", author: "Jenny", file: "/books/java.pdf" }
   ],
   ai: [
-    { id: 6, title: "Machine Learning", author: "David", file: "/books/ml.pdf" },
-    { id: 7, title: "Deep Learning", author: "Anna", file: "/books/dl.pdf" }
+    { id: 8, title: "Machine Learning", author: "David", file: "/books/ml.pdf" },
+    { id: 9, title: "Deep Learning", author: "Anna", file: "/books/dl.pdf" },
+    { id: 10, title: "Natural Language Processsing(NLP)", author: "Lara", file: "/books/nlp.pdf" }
   ]
 };
 
 // -------------------- SIDEBAR --------------------
-function Sidebar() {
+function Sidebar({ user }) {
   return (
     <div className="sidebar">
       <h2>📚 E-Book</h2>
-      <NavLink to="/" end>
-  🏠 Home
-</NavLink>
 
-<NavLink to="/frontend">
-  💻 Frontend
-</NavLink>
+      <NavLink to="/">🏠 Home</NavLink>
+      <NavLink to="/frontend">💻 Frontend</NavLink>
 
-<NavLink to="/backend">
-  🖥 Backend
-</NavLink>
+      {/* Admin only */}
+      {user?.role === "admin" && (
+        <NavLink to="/backend">🖥 Backend</NavLink>
+      )}
 
-<NavLink to="/ai">
-  🤖 AI
-</NavLink>
+      <NavLink to="/ai">🤖 AI</NavLink>
+      <NavLink to="/courses">📘 Courses</NavLink>
+      <NavLink to="/login">Login</NavLink>
+  
     </div>
   );
 }
-
 // -------------------- HEADER --------------------
-function Header({ search, setSearch }) {
+function Header({ search, setSearch, setUser }) {
+  const navigate = useNavigate();
+
   return (
     <div className="header">
       <h1>Dashboard</h1>
+
       <input
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search books..."
+        onChange={(e) => {
+          setSearch(e.target.value);
+          navigate("/courses"); // important
+        }}
+        placeholder="🔍︎Search books..."
       />
+      <button
+        onClick={() => {
+        setUser(null);
+        localStorage.removeItem("user");
+      }}
+      >
+      Logout
+      </button>
+
     </div>
   );
 }
@@ -125,24 +144,83 @@ function AI({ search }) {
 
 // -------------------- MAIN APP --------------------
 export default function App() {
-  const [search, setSearch] = useState("");
-
+ 
   return (
     <Router>
-      <div className="app">
-        <Sidebar />
-
-        <div className="content">
-          <Header search={search} setSearch={setSearch} />
-
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/frontend" element={<Frontend search={search} />} />
-            <Route path="/backend" element={<Backend search={search} />} />
-            <Route path="/ai" element={<AI search={search} />} />
-          </Routes>
-        </div>
-      </div>
+      <MainApp />
     </Router>
+  );
+}
+
+function MainApp() {
+  const [search, setSearch] = useState("");
+  const location = useLocation();
+  const isLoginPage = location.pathname === "/login";
+  const [user, setUser] = useState(() => {
+  return JSON.parse(localStorage.getItem("user")) || null;
+});
+  const allBooks = [
+  ...DATA.frontend,
+  ...DATA.backend,
+  ...DATA.ai
+];
+
+  return (
+    <div className="app">
+
+      {/* Hide Sidebar on login */}
+      {!isLoginPage && <Sidebar user={user} />}
+
+      <div className="content">
+
+        {/* Hide Header on login */}
+        {!isLoginPage && (
+          <Header 
+            search={search} 
+            setSearch={setSearch} 
+            setUser={setUser} 
+          />
+        )}
+
+        <Routes>
+          <Route path="/" element={user ? <Home /> : <Login setUser={setUser} />} />
+
+  {/* Admin only */}
+          <Route
+          path="/backend"
+          element={
+          user ? (
+          user.role === "admin" ? (
+          <Backend search={search} />
+          ) : (
+          <h2>Access Denied ❌ (Admin Only)</h2>
+          )
+          ) : (
+          <Login setUser={setUser} />
+          )
+          }
+          />
+
+  {/* All users */}
+          <Route
+          path="/frontend"
+          element={user ? <Frontend search={search} /> : <Login setUser={setUser} />}
+          />
+
+          <Route
+          path="/ai"
+          element={user ? <AI search={search} /> : <Login setUser={setUser} />}
+          />
+
+          <Route path="/login" element={<Login setUser={setUser} />} />
+
+          <Route
+          path="/courses"
+          element={<Course books={allBooks} search={search} />}
+          />
+      </Routes>
+        
+      </div>
+    </div>
   );
 }

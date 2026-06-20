@@ -146,3 +146,44 @@ h2 {
   margin-bottom: 20px;
   color: #1e293b;
 }
+
+.login-form {
+  width: 300px;
+  margin: 80px auto; /* center horizontally + spacing from top */
+  display: flex;
+  flex-direction: column;
+  gap: 15px; /* 🔥 spacing between elements */
+  padding: 20px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: #f9f9f9;
+}
+
+.login-form h2 {
+  text-align: center;
+}
+
+.login-form input,
+.login-form select {
+  padding: 10px;
+  font-size: 14px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+}
+
+.login-form button {
+  padding: 10px;
+  background: #4a90e2;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.login-form button:hover {
+  background: #357abd;
+}
+
+body {
+  background: #eef2f7;
+}
